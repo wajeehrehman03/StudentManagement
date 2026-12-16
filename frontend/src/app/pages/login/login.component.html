@@ -1,0 +1,170 @@
+<section class="split-auth-shell">
+  <!-- Left Branded Gradient Showcase -->
+  <aside class="auth-brand-pane">
+    <div class="brand-top">
+      <a routerLink="/home" class="brand-mark">
+        <span class="logo-cube">E</span>
+        <span>EduCore</span>
+      </a>
+      <span class="version-pill">Workspace v2.6</span>
+    </div>
+
+    <div class="brand-hero">
+      <h2>Modern academic operations, built for clarity.</h2>
+      <p>Manage student rosters, real-time course capacities, role-based access, and system audit trails in one unified workspace.</p>
+
+    </div>
+
+    <div class="brand-footer">
+      <span>Enterprise Student Information System</span>
+    </div>
+  </aside>
+
+  <!-- Right Theme-Aware Form Pane -->
+  <main class="auth-form-pane">
+    <app-card class="auth-form-box">
+      <nav class="auth-breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/home">EduCore</a>
+        <span aria-hidden="true">/</span>
+        <span>{{ isRegister ? 'Create account' : 'Sign in' }}</span>
+      </nav>
+      <div class="auth-header">
+        <h1>{{ isRegister ? 'Create your account' : 'Welcome back' }}</h1>
+        <p>{{ isRegister ? 'Register for Viewer access to the academic workspace.' : 'Sign in to access your administrative workspace.' }}</p>
+      </div>
+
+      <div *ngIf="errorMessage" class="banner banner-danger" role="alert">
+        <strong *ngIf="errorMessage.includes('Access Restricted')">Contact an Admin</strong>
+        <strong *ngIf="errorMessage.toLowerCase().includes('locked')">Security Lockout</strong>
+        <span>{{ errorMessage }}</span>
+      </div>
+      <div *ngIf="infoMessage" class="banner banner-info" role="status">
+        {{ infoMessage }}
+      </div>
+
+      <div *ngIf="registerSuccessMessage" class="banner banner-success" role="status">
+        {{ registerSuccessMessage }}
+      </div>
+
+      <form *ngIf="!isRegister" (ngSubmit)="submitLogin()" #loginForm="ngForm" class="saas-form">
+        <div class="form-group">
+          <label for="loginEmail">Email address</label>
+          <input
+            id="loginEmail"
+            name="email"
+            type="email"
+            [(ngModel)]="loginModel.email"
+            required
+            email
+            autocomplete="email"
+            placeholder="Email"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="input-with-icon">
+            <input
+              id="loginPassword"
+              name="password"
+              [type]="showLoginPassword ? 'text' : 'password'"
+              [(ngModel)]="loginModel.password"
+              required
+              autocomplete="current-password"
+              placeholder="Enter your password"
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="toggleLoginPassword()"
+              [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"
+            >
+              <ng-icon *ngIf="showLoginPassword" name="lucideEyeOff" size="18px" aria-hidden="true"></ng-icon>
+              <ng-icon *ngIf="!showLoginPassword" name="lucideEye" size="18px" aria-hidden="true"></ng-icon>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-gradient-primary" [disabled]="loginForm.invalid || isSubmitting">
+          {{ isSubmitting ? 'Signing in...' : 'Sign In to Workspace' }}
+        </button>
+      </form>
+
+      <form *ngIf="isRegister" (ngSubmit)="submitRegister()" #registerForm="ngForm" class="saas-form">
+        <div class="form-group">
+          <label for="fullName">Full name</label>
+          <input
+            id="fullName"
+            name="fullName"
+            type="text"
+            [(ngModel)]="registerModel.fullName"
+            required
+            minlength="2"
+            maxlength="100"
+            autocomplete="name"
+            placeholder="Your full name"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="registerEmail">Email address</label>
+          <input
+            id="registerEmail"
+            name="email"
+            type="email"
+            [(ngModel)]="registerModel.email"
+            required
+            email
+            autocomplete="email"
+            placeholder="you@example.com"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="registerPassword">Password</label>
+          <div class="input-with-icon">
+            <input
+              id="registerPassword"
+              name="password"
+              [type]="showRegisterPassword ? 'text' : 'password'"
+              [(ngModel)]="registerModel.password"
+              required
+              [pattern]="passwordPattern"
+              autocomplete="new-password"
+              placeholder="Min 8 chars, upper, number & special"
+            />
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="toggleRegisterPassword()"
+              [attr.aria-label]="showRegisterPassword ? 'Hide password' : 'Show password'"
+            >
+              <ng-icon *ngIf="showRegisterPassword" name="lucideEyeOff" size="18px" aria-hidden="true"></ng-icon>
+              <ng-icon *ngIf="!showRegisterPassword" name="lucideEye" size="18px" aria-hidden="true"></ng-icon>
+            </button>
+          </div>
+
+          <ul class="strength-grid">
+            <li [class.met]="regHasMinLength">8+ characters</li>
+            <li [class.met]="regHasUppercase">1 uppercase letter</li>
+            <li [class.met]="regHasNumber">1 number</li>
+            <li [class.met]="regHasSpecial">1 special character</li>
+          </ul>
+        </div>
+
+        <button type="submit" class="btn-gradient-primary" [disabled]="registerForm.invalid || isSubmitting">
+          {{ isSubmitting ? 'Creating account...' : 'Create Account' }}
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        <ng-container *ngIf="!isRegister">
+          New to EduCore? <button type="button" (click)="switchMode(true)">Create an account</button>
+        </ng-container>
+        <ng-container *ngIf="isRegister">
+          Already have an account? <button type="button" (click)="switchMode(false)">Sign in</button>
+        </ng-container>
+      </p>
+    </app-card>
+  </main>
+</section>

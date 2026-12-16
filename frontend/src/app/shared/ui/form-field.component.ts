@@ -1,0 +1,15 @@
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-form-field',
+  standalone: true,
+  template: '<ng-content></ng-content>',
+  styles: [`
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  `]
+})
+export class FormFieldComponent {}

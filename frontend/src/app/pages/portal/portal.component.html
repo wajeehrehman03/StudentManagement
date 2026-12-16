@@ -1,0 +1,935 @@
+<div class="workspace-shell" [class.sidebar-collapsed]="sidebarCollapsed">
+  <!-- ======================================================================
+       LEFT COLLAPSIBLE SIDEBAR (72px collapsed / 260px expanded)
+       ====================================================================== -->
+  <aside class="workspace-sidebar" aria-label="Primary Workspace Navigation">
+    <div class="sidebar-top">
+      <a routerLink="/home" class="sidebar-brand">
+        <span class="brand-badge">E</span>
+        <span class="brand-label">EduCore</span>
+      </a>
+      <button
+        type="button"
+        class="collapse-btn"
+        (click)="toggleSidebar()"
+        [attr.aria-label]="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        [title]="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+      >
+        <ng-icon [name]="sidebarCollapsed ? 'lucidePanelLeftOpen' : 'lucidePanelLeftClose'" size="16px" aria-hidden="true"></ng-icon>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-group-label">Overview</span>
+      <button type="button" class="nav-item" [class.active]="activeView === 'dashboard'" (click)="navigateTo('dashboard')" title="Dashboard">
+        <ng-icon name="lucideLayoutDashboard" size="18px" aria-hidden="true"></ng-icon>
+        <span class="nav-text">Dashboard</span>
+      </button>
+
+      <span class="nav-group-label">Academics</span>
+      <button type="button" class="nav-item" [class.active]="activeView === 'students'" (click)="navigateTo('students')" title="Students">
+        <ng-icon name="lucideUsers" size="18px" aria-hidden="true"></ng-icon>
+        <span class="nav-text">Students</span>
+        <span class="nav-count">{{ students.length }}</span>
+      </button>
+
+      <button type="button" class="nav-item" [class.active]="activeView === 'courses'" (click)="navigateTo('courses')" title="Courses">
+        <ng-icon name="lucideBookOpen" size="18px" aria-hidden="true"></ng-icon>
+        <span class="nav-text">Courses</span>
+        <span class="nav-count">{{ courses.length }}</span>
+      </button>
+
+      <ng-container *ngIf="authService.isSuperAdmin()">
+        <span class="nav-group-label">Governance</span>
+        <button type="button" class="nav-item" [class.active]="activeView === 'users'" (click)="navigateTo('users')" title="User Roles">
+          <ng-icon name="lucideShield" size="18px" aria-hidden="true"></ng-icon>
+          <span class="nav-text">User Roles</span>
+        </button>
+
+        <button type="button" class="nav-item" [class.active]="activeView === 'audit'" (click)="navigateTo('audit')" title="Audit Log">
+          <ng-icon name="lucideHistory" size="18px" aria-hidden="true"></ng-icon>
+          <span class="nav-text">Audit Log</span>
+        </button>
+      </ng-container>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a routerLink="/change-password" class="nav-item" title="Security Settings">
+        <ng-icon name="lucideLockKeyhole" size="18px" aria-hidden="true"></ng-icon>
+        <span class="nav-text">Change Password</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ======================================================================
+       MAIN STAGE + FLOATING TOP BAR
+       ====================================================================== -->
+  <div class="workspace-main">
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <!-- Floating Top Bar -->
+    <header class="floating-topbar">
+      <button type="button" class="cmd-trigger" (click)="commandPaletteOpen = true" aria-label="Open command search">
+        <ng-icon name="lucideSearch" size="16px" aria-hidden="true"></ng-icon>
+        <span>Search students, courses, or jump to...</span>
+        <kbd>Ctrl/Cmd K</kbd>
+      </button>
+
+      <div class="topbar-actions">
+        <!-- Theme Toggle (Light / Dark / System) -->
+        <button
+          type="button"
+          class="topbar-icon-btn"
+          (click)="themeService.cycleTheme()"
+          [attr.aria-label]="'Theme: ' + themeService.preference()"
+          [title]="'Theme: ' + themeService.preference() + ' (Click to switch)'"
+        >
+          <!-- Sun (Light) -->
+          <ng-icon *ngIf="themeService.preference() === 'light'" name="lucideSun" size="18px" aria-hidden="true"></ng-icon>
+          <!-- Moon (Dark) -->
+          <ng-icon *ngIf="themeService.preference() === 'dark'" name="lucideMoon" size="18px" aria-hidden="true"></ng-icon>
+          <!-- Monitor (System) -->
+          <ng-icon *ngIf="themeService.preference() === 'system'" name="lucideMonitor" size="18px" aria-hidden="true"></ng-icon>
+        </button>
+
+        <!-- SuperAdmin User Notifications -->
+        <div *ngIf="authService.isSuperAdmin()" class="popover-anchor">
+          <button
+            type="button"
+            class="topbar-icon-btn"
+            (click)="toggleNotifications()"
+            aria-label="Notifications"
+            [attr.aria-expanded]="notificationsOpen"
+            title="Notifications"
+          >
+            <ng-icon name="lucideBell" size="18px" aria-hidden="true"></ng-icon>
+            <span *ngIf="unreadCount > 0" class="notif-count">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+          </button>
+
+          <div *ngIf="notificationsOpen" class="floating-popover notification-popover">
+            <div class="notification-header">
+              <strong>Notifications</strong>
+              <button
+                type="button"
+                class="mark-all-read"
+                [disabled]="unreadCount === 0 || isMarkingAllNotificationsRead"
+                (click)="markAllNotificationsAsRead()"
+              >
+                {{ isMarkingAllNotificationsRead ? 'Marking...' : 'Mark all read' }}
+              </button>
+            </div>
+            <div *ngIf="isNotificationsLoading" class="notification-state">Loading notifications...</div>
+            <div *ngIf="!isNotificationsLoading && notificationErrorMessage" class="notification-state notification-error">
+              {{ notificationErrorMessage }}
+            </div>
+            <div *ngIf="!isNotificationsLoading && !notificationErrorMessage && notifications.length === 0" class="notification-state">
+              No new user notifications
+            </div>
+            <button
+              *ngFor="let item of notifications"
+              type="button"
+              class="notification-item"
+              [class.unread]="!item.isRead"
+              [disabled]="pendingNotificationReads.has(item.id) || isMarkingAllNotificationsRead"
+              (click)="reviewNotification(item)"
+            >
+              <span *ngIf="!item.isRead" class="notification-unread-dot" aria-label="Unread"></span>
+              <span *ngIf="item.isRead" class="notification-read-spacer" aria-hidden="true"></span>
+              <span class="notification-copy">
+                <strong>New User Registered — Access Needed</strong>
+                <span>{{ item.userName || item.message }}</span>
+                <small>
+                  {{ item.userEmail || item.actorEmail }}
+                  <ng-container *ngIf="item.userRole"> · Requested role: {{ item.userRole }}</ng-container>
+                  · {{ relativeTimestamp(item.createdAtUtc) }}
+                </small>
+                <span class="notification-action">Review &amp; grant role &rarr;</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Profile Dropdown -->
+        <div class="popover-anchor">
+          <button
+            type="button"
+            class="profile-pill-btn"
+            (click)="profileMenuOpen = !profileMenuOpen; notificationsOpen = false"
+            aria-label="Account menu"
+            [attr.aria-expanded]="profileMenuOpen"
+          >
+            <span class="avatar-circle">{{ userInitials }}</span>
+            <span class="profile-meta">
+              <strong>{{ authService.currentUser()?.fullName }}</strong>
+              <span>{{ authService.userRole() }}</span>
+            </span>
+          </button>
+
+          <div *ngIf="profileMenuOpen" class="floating-popover">
+            <div class="popover-head">{{ authService.currentUser()?.email }}</div>
+            <a routerLink="/change-password" class="popover-link">Change Password</a>
+            <button type="button" class="popover-link danger" (click)="authService.logout()">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         CENTERED CONTENT CONTAINER (max-width 1280px)
+         ==================================================================== -->
+    <main class="content-container page-fade-in">
+      <!-- Page Header: Breadcrumb + Title + Primary CTA -->
+      <div class="page-header-row">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>EduCore</span>
+            <span>/</span>
+            <span class="crumb-current">{{ currentViewTitle }}</span>
+          </nav>
+          <h1 class="page-title">{{ currentViewTitle }}</h1>
+        </div>
+
+        <div class="page-header-cta">
+          <app-button *ngIf="activeView === 'dashboard' || activeView === 'students'" type="button" variant="primary" (click)="openCreateStudentDrawer()">
+            <ng-icon name="lucidePlus" size="16px" aria-hidden="true"></ng-icon>
+            <span>Add Student</span>
+          </app-button>
+
+          <app-button *ngIf="activeView === 'courses'" type="button" variant="primary" (click)="openCreateCourseDrawer()">
+            <ng-icon name="lucidePlus" size="16px" aria-hidden="true"></ng-icon>
+            <span>New Course</span>
+          </app-button>
+
+          <app-button *ngIf="activeView === 'users' && authService.isSuperAdmin()" type="button" variant="primary" (click)="openCreateUserDrawer()">
+            <ng-icon name="lucidePlus" size="16px" aria-hidden="true"></ng-icon>
+            <span>Invite User</span>
+          </app-button>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           VIEW 1: DASHBOARD OVERVIEW
+           ================================================================== -->
+      <ng-container *ngIf="activeView === 'dashboard'">
+        <app-card class="welcome-banner">
+          <div class="welcome-content">
+          <div>
+            <h2>Welcome back, {{ authService.currentUser()?.fullName }}</h2>
+            <p>Here is what is happening across your student roster, courses, and enrollments today.</p>
+          </div>
+          <span class="role-pill-gradient">{{ authService.userRole() }} Workspace</span>
+          </div>
+        </app-card>
+
+        <!-- 4 KPI Stat Cards with Gradient Icon Tiles, Trend Chips & Sparklines -->
+        <div class="stats-grid">
+          <app-card [interactive]="true">
+            <div class="stat-card-inner">
+              <div class="stat-top">
+                <div class="gradient-tile">
+                  <ng-icon name="lucideUsers" size="20px" aria-hidden="true"></ng-icon>
+                </div>
+                <span class="stat-context">Current roster</span>
+              </div>
+              <div class="stat-value">{{ students.length }}</div>
+              <div class="stat-bottom">
+                <span class="stat-label">Total Students</span>
+              </div>
+            </div>
+          </app-card>
+
+          <app-card [interactive]="true">
+            <div class="stat-card-inner">
+              <div class="stat-top">
+                <div class="gradient-tile">
+                  <ng-icon name="lucideBookOpen" size="20px" aria-hidden="true"></ng-icon>
+                </div>
+                <span class="stat-context">In catalog</span>
+              </div>
+              <div class="stat-value">{{ courses.length }}</div>
+              <div class="stat-bottom">
+                <span class="stat-label">Catalog Courses</span>
+              </div>
+            </div>
+          </app-card>
+
+          <app-card [interactive]="true">
+            <div class="stat-card-inner">
+              <div class="stat-top">
+                <div class="gradient-tile">
+                  <ng-icon name="lucideGraduationCap" size="20px" aria-hidden="true"></ng-icon>
+                </div>
+                <span class="stat-context">Course records</span>
+              </div>
+              <div class="stat-value">{{ totalEnrollmentsCount }}</div>
+              <div class="stat-bottom">
+                <span class="stat-label">Enrollment Records</span>
+              </div>
+            </div>
+          </app-card>
+
+          <app-card [interactive]="true">
+            <div class="stat-card-inner">
+              <div class="stat-top">
+                <div class="gradient-tile">
+                  <ng-icon name="lucideChartLine" size="20px" aria-hidden="true"></ng-icon>
+                </div>
+                <span class="stat-context">Capacity used</span>
+              </div>
+              <div class="stat-value">{{ seatUtilizationPercent }}%</div>
+              <div class="stat-bottom">
+                <span class="stat-label">Seat Utilization</span>
+              </div>
+            </div>
+          </app-card>
+        </div>
+
+        <!-- Dashboard Lower Grid: Course Capacity Chart + Recent Activity & Quick Actions -->
+        <div class="dashboard-two-col">
+          <app-card eyebrow="Analytics" title="Course Seat Capacity" subtitle="Live enrollment distribution across available courses">
+            <div *ngIf="courses.length === 0" class="empty-block">No courses configured yet.</div>
+            <div class="capacity-chart-list">
+              <div *ngFor="let c of courses" class="capacity-bar-row">
+                <div class="bar-meta">
+                  <span><strong>{{ c.code }}</strong> — {{ c.title }}</span>
+                  <span class="muted">{{ c.enrolledCount }} / {{ c.capacity }} seats</span>
+                </div>
+                <div class="progress-track">
+                  <div
+                    class="progress-fill"
+                    [class.full]="c.enrolledCount >= c.capacity"
+                    [style.width.%]="(c.enrolledCount / c.capacity) * 100"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </app-card>
+
+          <div class="side-stack">
+            <app-card eyebrow="Shortcuts" title="Quick Actions">
+              <div class="quick-actions-grid">
+                <button type="button" class="quick-tile" (click)="openCreateStudentDrawer()">
+                  <span>+ Register Student</span>
+                </button>
+                <button type="button" class="quick-tile" (click)="openCreateCourseDrawer()">
+                  <span>+ Create Course</span>
+                </button>
+                <button type="button" class="quick-tile" (click)="navigateTo('students')">
+                  <span>Manage Enrollments</span>
+                </button>
+                <button *ngIf="authService.isSuperAdmin()" type="button" class="quick-tile" (click)="navigateTo('audit')">
+                  <span>Review Audit Logs</span>
+                </button>
+              </div>
+            </app-card>
+
+            <app-card *ngIf="authService.isSuperAdmin()" eyebrow="Workspace activity" title="Recent Activity">
+              <div *ngIf="auditLogs.length === 0" class="muted">
+                Academic changes and SuperAdmin access grants or revocations will appear here.
+              </div>
+              <div class="activity-feed">
+                <div *ngFor="let log of auditLogs.slice(0, 5)" class="feed-row">
+                  <span class="feed-dot"></span>
+                  <div class="feed-copy">
+                    <span class="code-tag" [ngClass]="auditActionClass(log)">{{ log.targetEntity }} · {{ log.action }}</span>
+                    <span>{{ log.details }}</span>
+                    <small>{{ log.timestampUtc | localDate:'short' }}</small>
+                  </div>
+                </div>
+              </div>
+            </app-card>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ==================================================================
+           VIEW 2: STUDENTS DIRECTORY
+           ================================================================== -->
+      <ng-container *ngIf="activeView === 'students'">
+        <app-card [hasHeaderSlot]="true" title="Enrolled Roster" subtitle="Manage student profiles, course assignments, and academic grades">
+          <div card-actions class="toolbar-cluster">
+            <div class="filter-chips">
+              <button type="button" class="chip" [class.active]="studentFilter === 'all'" (click)="studentFilter = 'all'; studentPage = 1">All ({{ students.length }})</button>
+              <button type="button" class="chip" [class.active]="studentFilter === 'enrolled'" (click)="studentFilter = 'enrolled'; studentPage = 1">Enrolled</button>
+              <button type="button" class="chip" [class.active]="studentFilter === 'unassigned'" (click)="studentFilter = 'unassigned'; studentPage = 1">Unassigned</button>
+            </div>
+            <input type="search" class="search-box" [(ngModel)]="searchTerm" (ngModelChange)="studentPage = 1" placeholder="Filter students..." />
+            <app-icon-button icon="refresh" ariaLabel="Refresh students" tooltip="Refresh students" [spinning]="isLoading" (clicked)="loadStudents()" />
+          </div>
+
+          <!-- Skeleton Loader -->
+          <div *ngIf="isLoading" class="skeleton-stack">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3,4]"></div>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!isLoading && filteredStudents.length === 0" class="empty-state-box">
+            <span class="empty-state-icon" aria-hidden="true"><ng-icon name="lucideUsers" size="24px"></ng-icon></span>
+            <h3>No students found</h3>
+            <p>{{ students.length === 0 ? 'Get started by registering your first student.' : 'Try clearing your search or filter chips.' }}</p>
+            <app-button type="button" variant="primary" (click)="openCreateStudentDrawer()">+ Register Student</app-button>
+          </div>
+
+          <!-- Desktop Sticky Table + Mobile Stacked Cards -->
+          <app-table *ngIf="!isLoading && paginatedStudents.length > 0">
+            <table class="saas-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Course Enrollments &amp; Grades</th>
+                  <th>Quick Enroll</th>
+                  <th class="align-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let student of paginatedStudents">
+                  <td data-label="Student">
+                    <div class="identity-cell" (click)="openStudentDetail(student)">
+                      <span class="initials-avatar">{{ getInitials(student.fullName) }}</span>
+                      <div>
+                        <strong class="row-title">{{ student.fullName }}</strong>
+                        <span class="row-sub">{{ student.email }} · #{{ student.id }}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td data-label="Enrollments">
+                    <span *ngIf="student.enrollments.length === 0" class="muted">No active courses</span>
+                    <div class="pill-wrap">
+                      <div *ngFor="let enr of student.enrollments" class="enr-chip">
+                        <span class="code-tag">{{ enr.courseCode }}</span>
+                        <select
+                          [ngModel]="enr.status"
+                          (ngModelChange)="updateEnrollmentRecord(student, enr, $event, enr.grade)"
+                          class="inline-select"
+                          aria-label="Enrollment status"
+                        >
+                          <option value="Enrolled">Enrolled</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Dropped">Dropped</option>
+                        </select>
+                        <input
+                          type="text"
+                          [ngModel]="enr.grade || ''"
+                          (blur)="updateEnrollmentRecord(student, enr, enr.status, $any($event.target).value)"
+                          maxlength="5"
+                          placeholder="Grade"
+                          class="inline-grade"
+                          aria-label="Grade"
+                        />
+                        <button type="button" class="chip-x" aria-label="Remove enrollment" (click)="confirmRemoveEnrollment(student, enr)">&times;</button>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td data-label="Quick Enroll">
+                    <div class="enroll-bar">
+                      <select [(ngModel)]="pendingCourseSelection[student.id]" class="inline-select">
+                        <option [ngValue]="null">Select course...</option>
+                        <option
+                          *ngFor="let c of availableCoursesForStudent(student)"
+                          [ngValue]="c.id"
+                          [disabled]="c.enrolledCount >= c.capacity"
+                        >
+                          {{ c.code }} ({{ c.enrolledCount }}/{{ c.capacity }})
+                        </option>
+                      </select>
+                      <app-button
+                        type="button"
+                        variant="secondary"
+                        [compact]="true"
+                        [disabled]="!pendingCourseSelection[student.id]"
+                        (click)="enrollStudentInCourse(student)"
+                      >Assign</app-button>
+                    </div>
+                  </td>
+
+                  <td data-label="Actions" class="align-right">
+                    <div class="row-actions">
+                      <app-icon-button icon="eye" ariaLabel="View student profile" tooltip="View profile" variant="neutral" (clicked)="openStudentDetail(student)" />
+                      <app-icon-button icon="pencil" ariaLabel="Edit student" tooltip="Edit student" variant="primary" (clicked)="openEditStudentDrawer(student)" />
+                      <app-icon-button icon="trash" ariaLabel="Delete student" tooltip="Delete student" variant="danger" (clicked)="confirmDeleteStudent(student)" />
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </app-table>
+
+          <!-- Pagination Footer -->
+          <div *ngIf="filteredStudents.length > pageSize" class="pagination-bar">
+            <span class="muted">Page {{ studentPage }} of {{ totalStudentPages }} ({{ filteredStudents.length }} total)</span>
+            <div class="page-btns">
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="studentPage === 1" (click)="studentPage = studentPage - 1">Previous</app-button>
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="studentPage >= totalStudentPages" (click)="studentPage = studentPage + 1">Next</app-button>
+            </div>
+          </div>
+        </app-card>
+      </ng-container>
+
+      <!-- ==================================================================
+           VIEW 3: COURSES CATALOG
+           ================================================================== -->
+      <ng-container *ngIf="activeView === 'courses'">
+        <app-card [hasHeaderSlot]="true" title="Academic Courses" subtitle="Monitor instructor assignments and real-time seat capacities">
+          <div card-actions class="toolbar-cluster">
+            <div class="filter-chips">
+              <button type="button" class="chip" [class.active]="courseFilter === 'all'" (click)="courseFilter = 'all'; coursePage = 1">All</button>
+              <button type="button" class="chip" [class.active]="courseFilter === 'available'" (click)="courseFilter = 'available'; coursePage = 1">Open Seats</button>
+              <button type="button" class="chip" [class.active]="courseFilter === 'full'" (click)="courseFilter = 'full'; coursePage = 1">Full Capacity</button>
+            </div>
+            <input type="search" class="search-box" [(ngModel)]="courseSearchTerm" (ngModelChange)="coursePage = 1" placeholder="Search courses..." />
+            <app-icon-button icon="refresh" ariaLabel="Refresh courses" tooltip="Refresh courses" [spinning]="isCoursesLoading" (clicked)="loadCourses()" />
+          </div>
+
+          <div *ngIf="isCoursesLoading" class="skeleton-stack">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
+          </div>
+
+          <div *ngIf="!isCoursesLoading && filteredCourses.length === 0" class="empty-state-box">
+            <span class="empty-state-icon" aria-hidden="true"><ng-icon name="lucideBookOpen" size="24px"></ng-icon></span>
+            <h3>No courses found</h3>
+            <p>Create a course to begin enrolling students.</p>
+            <app-button type="button" variant="primary" (click)="openCreateCourseDrawer()">+ New Course</app-button>
+          </div>
+
+          <app-table *ngIf="!isCoursesLoading && paginatedCourses.length > 0">
+            <table class="saas-table">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Instructor</th>
+                  <th>Occupancy</th>
+                  <th class="align-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let course of paginatedCourses">
+                  <td data-label="Course">
+                    <div class="identity-cell">
+                      <span class="code-tag">{{ course.code }}</span>
+                      <strong class="row-title">{{ course.title }}</strong>
+                    </div>
+                  </td>
+                  <td data-label="Instructor">{{ course.instructor }}</td>
+                  <td data-label="Occupancy">
+                    <span class="status-pill" [ngClass]="course.enrolledCount >= course.capacity ? 'pill-danger' : 'pill-success'">
+                      {{ course.enrolledCount }} / {{ course.capacity }} Seats
+                    </span>
+                  </td>
+                  <td data-label="Actions" class="align-right">
+                    <div class="row-actions">
+                      <app-icon-button icon="pencil" ariaLabel="Edit course" tooltip="Edit course" variant="primary" (clicked)="openEditCourseDrawer(course)" />
+                      <app-icon-button icon="trash" ariaLabel="Delete course" tooltip="Delete course" variant="danger" (clicked)="confirmDeleteCourse(course)" />
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </app-table>
+
+          <div *ngIf="filteredCourses.length > pageSize" class="pagination-bar">
+            <span class="muted">Page {{ coursePage }} of {{ totalCoursePages }}</span>
+            <div class="page-btns">
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="coursePage === 1" (click)="coursePage = coursePage - 1">Previous</app-button>
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="coursePage >= totalCoursePages" (click)="coursePage = coursePage + 1">Next</app-button>
+            </div>
+          </div>
+        </app-card>
+      </ng-container>
+
+      <!-- ==================================================================
+           VIEW 4: SUPERADMIN USER ROLES
+           ================================================================== -->
+      <ng-container *ngIf="activeView === 'users' && authService.isSuperAdmin()">
+        <app-card [hasHeaderSlot]="true" title="Platform Accounts" subtitle="Manage SuperAdmin, Admin, and Viewer permissions">
+          <div card-actions class="toolbar-cluster">
+            <div class="filter-chips">
+              <button type="button" class="chip" [class.active]="userRoleFilter === 'ALL'" (click)="userRoleFilter = 'ALL'">All</button>
+              <button type="button" class="chip" [class.active]="userRoleFilter === 'SuperAdmin'" (click)="userRoleFilter = 'SuperAdmin'">SuperAdmin</button>
+              <button type="button" class="chip" [class.active]="userRoleFilter === 'Admin'" (click)="userRoleFilter = 'Admin'">Admin</button>
+              <button type="button" class="chip" [class.active]="userRoleFilter === 'Viewer'" (click)="userRoleFilter = 'Viewer'">Viewer</button>
+            </div>
+            <app-icon-button icon="refresh" ariaLabel="Refresh users" tooltip="Refresh users" [spinning]="isUsersLoading" (clicked)="loadUsers()" />
+          </div>
+
+          <div *ngIf="isUsersLoading" class="skeleton-stack">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
+          </div>
+
+          <div *ngIf="!isUsersLoading && filteredUsers.length === 0" class="empty-state-box">
+            <span class="empty-state-icon" aria-hidden="true"><ng-icon name="lucideUsers" size="24px"></ng-icon></span>
+            <h3>No accounts in this view</h3>
+            <p>Invite a user or choose a different role filter.</p>
+            <app-button type="button" variant="primary" (click)="openCreateUserDrawer()">Invite User</app-button>
+          </div>
+
+          <app-table *ngIf="!isUsersLoading && filteredUsers.length > 0">
+            <table class="saas-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Assigned Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let user of filteredUsers">
+                  <td data-label="User">
+                    <div class="identity-cell">
+                      <span class="initials-avatar">{{ getInitials(user.fullName) }}</span>
+                      <div>
+                        <strong class="row-title">{{ user.fullName }}</strong>
+                        <span class="row-sub">{{ user.email }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Role">
+                    <div class="enroll-bar">
+                      <span class="status-pill" [ngClass]="'pill-role-' + user.role.toLowerCase()">{{ user.role }}</span>
+                      <select
+                        [ngModel]="user.role"
+                        (ngModelChange)="updateRole(user, $event)"
+                        [disabled]="isCurrentSuperAdmin(user)"
+                        class="inline-select"
+                      >
+                        <option value="Viewer">Viewer</option>
+                        <option value="Admin">Admin</option>
+                        <option value="SuperAdmin">SuperAdmin</option>
+                      </select>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </app-table>
+        </app-card>
+      </ng-container>
+
+      <!-- ==================================================================
+           VIEW 5: SUPERADMIN AUDIT LOG
+           ================================================================== -->
+      <ng-container *ngIf="activeView === 'audit' && authService.isSuperAdmin()">
+        <app-card [hasHeaderSlot]="true" title="Governance Audit Log" subtitle="Review academic mutations and SuperAdmin access changes">
+          <div card-actions class="toolbar-cluster">
+            <div class="filter-chips" aria-label="Filter audit changes">
+              <button type="button" class="chip" [class.active]="auditEntityFilter === 'all'" (click)="auditEntityFilter = 'all'; auditPage = 1">All</button>
+              <button type="button" class="chip" [class.active]="auditEntityFilter === 'access'" (click)="auditEntityFilter = 'access'; auditPage = 1">Access Changes</button>
+              <button type="button" class="chip" [class.active]="auditEntityFilter === 'Student'" (click)="auditEntityFilter = 'Student'; auditPage = 1">Students</button>
+              <button type="button" class="chip" [class.active]="auditEntityFilter === 'Course'" (click)="auditEntityFilter = 'Course'; auditPage = 1">Courses</button>
+              <button type="button" class="chip" [class.active]="auditEntityFilter === 'Enrollment'" (click)="auditEntityFilter = 'Enrollment'; auditPage = 1">Enrollments</button>
+            </div>
+            <input type="search" class="search-box" [(ngModel)]="auditSearchTerm" (ngModelChange)="auditPage = 1" placeholder="Filter actor, action, details..." />
+            <app-icon-button icon="refresh" ariaLabel="Refresh audit logs" tooltip="Refresh audit logs" [spinning]="isAuditLoading" (clicked)="loadAuditLogs()" />
+          </div>
+
+          <div *ngIf="isAuditLoading" class="skeleton-stack">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3,4]"></div>
+          </div>
+
+          <div *ngIf="!isAuditLoading && filteredAuditLogs.length === 0" class="empty-state-box">
+            <span class="empty-state-icon" aria-hidden="true"><ng-icon name="lucideHistory" size="24px"></ng-icon></span>
+            <h3>No activity found</h3>
+            <p>Academic changes and SuperAdmin access changes will appear here.</p>
+            <app-button type="button" variant="secondary" [compact]="true" (click)="loadAuditLogs()">Refresh audit log</app-button>
+          </div>
+
+          <app-table *ngIf="!isAuditLoading && paginatedAuditLogs.length > 0">
+            <table class="saas-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Target</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let log of paginatedAuditLogs">
+                  <td data-label="Timestamp" class="muted">{{ log.timestampUtc | localDate:'medium' }}</td>
+                  <td data-label="Actor">
+                    <strong class="row-title">{{ log.actorEmail }}</strong>
+                    <span class="row-sub">{{ log.actorRole }}</span>
+                  </td>
+                  <td data-label="Target"><span class="code-tag">{{ log.targetEntity }}</span></td>
+                  <td data-label="Action"><span class="code-tag" [ngClass]="auditActionClass(log)">{{ log.action }}</span></td>
+                  <td data-label="Details" class="wrap-detail">{{ log.details }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </app-table>
+
+          <div *ngIf="filteredAuditLogs.length > pageSize" class="pagination-bar">
+            <span class="muted">Page {{ auditPage }} of {{ totalAuditPages }}</span>
+            <div class="page-btns">
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="auditPage === 1" (click)="auditPage = auditPage - 1">Previous</app-button>
+              <app-button type="button" variant="secondary" [compact]="true" [disabled]="auditPage >= totalAuditPages" (click)="auditPage = auditPage + 1">Next</app-button>
+            </div>
+          </div>
+        </app-card>
+      </ng-container>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       MOBILE BOTTOM TAB BAR
+       ====================================================================== -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" [class.active]="activeView === 'dashboard'" (click)="navigateTo('dashboard')" [attr.aria-current]="activeView === 'dashboard' ? 'page' : null">
+      <ng-icon name="lucideLayoutDashboard" size="18px" aria-hidden="true"></ng-icon>
+      <span>Home</span>
+    </button>
+    <button type="button" [class.active]="activeView === 'students'" (click)="navigateTo('students')" [attr.aria-current]="activeView === 'students' ? 'page' : null">
+      <ng-icon name="lucideUsers" size="18px" aria-hidden="true"></ng-icon>
+      <span>Students</span>
+    </button>
+    <button type="button" [class.active]="activeView === 'courses'" (click)="navigateTo('courses')" [attr.aria-current]="activeView === 'courses' ? 'page' : null">
+      <ng-icon name="lucideBookOpen" size="18px" aria-hidden="true"></ng-icon>
+      <span>Courses</span>
+    </button>
+    <button *ngIf="authService.isSuperAdmin()" type="button" [class.active]="activeView === 'users'" (click)="navigateTo('users')" [attr.aria-current]="activeView === 'users' ? 'page' : null">
+      <ng-icon name="lucideShield" size="18px" aria-hidden="true"></ng-icon>
+      <span>Users</span>
+    </button>
+    <button *ngIf="authService.isSuperAdmin()" type="button" [class.active]="activeView === 'audit'" (click)="navigateTo('audit')" [attr.aria-current]="activeView === 'audit' ? 'page' : null">
+      <ng-icon name="lucideHistory" size="18px" aria-hidden="true"></ng-icon>
+      <span>Audit</span>
+    </button>
+  </nav>
+
+  <!-- ======================================================================
+       COMMAND PALETTE MODAL (Ctrl/Cmd + K)
+       ====================================================================== -->
+  <div *ngIf="commandPaletteOpen" class="cmd-backdrop" (click)="commandPaletteOpen = false">
+    <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="Command palette" (click)="$event.stopPropagation()">
+      <input
+        type="search"
+        class="cmd-input"
+        [(ngModel)]="commandQuery"
+        aria-label="Search commands and students"
+        placeholder="Type a command or search a student..."
+        autofocus
+      />
+      <div class="cmd-results">
+        <button *ngFor="let item of commandResults" type="button" class="cmd-row" (click)="item.action()">
+          <span>{{ item.label }}</span>
+          <small>{{ item.category }}</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SLIDE-OVER 1: CREATE / EDIT STUDENT
+       ====================================================================== -->
+  <app-slide-over
+    [isOpen]="studentDrawerOpen"
+    eyebrow="Student Record"
+    [title]="editingId !== null ? 'Edit Student #' + editingId : 'Register New Student'"
+    subtitle="Fill in student credentials and optional initial courses."
+    (closed)="closeStudentDrawer()"
+  >
+    <form id="studentDrawerForm" (ngSubmit)="submitStudent()" #studentForm="ngForm" class="drawer-form">
+      <app-form-field class="drawer-field">
+        <label for="drawerStudentName">Full Name</label>
+        <input id="drawerStudentName" name="fullName" [(ngModel)]="formModel.fullName" required maxlength="100" placeholder="e.g. Umair Ahmed" />
+      </app-form-field>
+
+      <app-form-field class="drawer-field">
+        <label for="drawerStudentEmail">Email Address</label>
+        <input
+          id="drawerStudentEmail"
+          name="email"
+          type="email"
+          [(ngModel)]="formModel.email"
+          required
+          email
+          pattern="^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
+          placeholder="student@example.com"
+        />
+      </app-form-field>
+
+      <app-form-field *ngIf="editingId === null && courses.length > 0" class="drawer-field">
+        <label>Initial Course Enrollments (Optional)</label>
+        <div class="drawer-chips">
+          <button
+            *ngFor="let c of courses"
+            type="button"
+            class="chip"
+            [class.active]="selectedInitialCourseIds.includes(c.id)"
+            [disabled]="c.enrolledCount >= c.capacity"
+            (click)="toggleInitialCourse(c.id)"
+          >
+            {{ c.code }} ({{ c.enrolledCount }}/{{ c.capacity }})
+          </button>
+        </div>
+      </app-form-field>
+    </form>
+
+    <ng-container drawer-footer>
+      <app-button type="button" variant="secondary" (click)="closeStudentDrawer()">Cancel</app-button>
+      <app-button type="submit" form="studentDrawerForm" variant="primary" [disabled]="studentForm.invalid !== false">
+        {{ editingId !== null ? 'Save Changes' : 'Register Student' }}
+      </app-button>
+    </ng-container>
+  </app-slide-over>
+
+  <!-- ======================================================================
+       SLIDE-OVER 2: STUDENT DETAIL PROFILE CARD
+       ====================================================================== -->
+  <app-slide-over
+    [isOpen]="selectedStudentDetail !== null"
+    eyebrow="Student Profile"
+    [title]="selectedStudentDetail?.fullName || ''"
+    [subtitle]="selectedStudentDetail?.email || ''"
+    [hasFooter]="false"
+    (closed)="selectedStudentDetail = null"
+  >
+    <ng-container *ngIf="selectedStudentDetail as stu">
+      <div class="profile-cover-card">
+        <div class="cover-banner"></div>
+        <div class="cover-body">
+          <span class="large-avatar">{{ getInitials(stu.fullName) }}</span>
+          <div>
+            <h3>{{ stu.fullName }}</h3>
+            <p class="muted">Student ID #{{ stu.id }} · Joined {{ stu.enrollmentDate | localDate:'mediumDate' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-tabs">
+        <button type="button" [class.active]="detailTab === 'enrollments'" (click)="detailTab = 'enrollments'">
+          Courses ({{ stu.enrollments.length }})
+        </button>
+        <button type="button" [class.active]="detailTab === 'overview'" (click)="detailTab = 'overview'">
+          Summary
+        </button>
+      </div>
+
+      <div *ngIf="detailTab === 'enrollments'" class="detail-list">
+        <div *ngIf="stu.enrollments.length === 0" class="muted">Not enrolled in any courses yet.</div>
+        <div *ngFor="let e of stu.enrollments" class="detail-enr-card">
+          <div>
+            <strong>{{ e.courseCode }} — {{ e.courseTitle }}</strong>
+            <span class="row-sub">Instructor: {{ e.instructor }}</span>
+          </div>
+          <span class="status-pill pill-info">{{ e.status }} · Grade: {{ e.grade || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="detailTab === 'overview'" class="detail-list">
+        <div class="detail-enr-card">
+          <span>Email</span>
+          <strong>{{ stu.email }}</strong>
+        </div>
+        <div class="detail-enr-card">
+          <span>Active Courses</span>
+          <strong>{{ stu.enrollments.length }}</strong>
+        </div>
+      </div>
+    </ng-container>
+  </app-slide-over>
+
+  <!-- ======================================================================
+       SLIDE-OVER 3: CREATE / EDIT COURSE
+       ====================================================================== -->
+  <app-slide-over
+    [isOpen]="courseDrawerOpen"
+    eyebrow="Academic Catalog"
+    [title]="editingCourseId !== null ? 'Edit Course' : 'Create New Course'"
+    subtitle="Configure course code, instructor, and seat limits."
+    (closed)="closeCourseDrawer()"
+  >
+    <form id="courseDrawerForm" (ngSubmit)="submitCourse()" #courseForm="ngForm" class="drawer-form">
+      <app-form-field class="drawer-field">
+        <label for="dCourseCode">Course Code</label>
+        <input id="dCourseCode" name="code" [(ngModel)]="courseFormModel.code" required maxlength="20" placeholder="CS-101" />
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dCourseTitle">Course Title</label>
+        <input id="dCourseTitle" name="title" [(ngModel)]="courseFormModel.title" required maxlength="150" placeholder="Data Structures" />
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dCourseInstructor">Instructor</label>
+        <input id="dCourseInstructor" name="instructor" [(ngModel)]="courseFormModel.instructor" required maxlength="100" placeholder="Dr. Ayesha Khan" />
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dCourseCap">Seat Capacity</label>
+        <input id="dCourseCap" name="capacity" type="number" min="1" max="500" [(ngModel)]="courseFormModel.capacity" required />
+      </app-form-field>
+    </form>
+
+    <ng-container drawer-footer>
+      <app-button type="button" variant="secondary" (click)="closeCourseDrawer()">Cancel</app-button>
+      <app-button type="submit" form="courseDrawerForm" variant="primary" [disabled]="courseForm.invalid !== false">
+        {{ editingCourseId !== null ? 'Save Course' : 'Create Course' }}
+      </app-button>
+    </ng-container>
+  </app-slide-over>
+
+  <!-- ======================================================================
+       SLIDE-OVER 4: SUPERADMIN CREATE USER
+       ====================================================================== -->
+  <app-slide-over
+    *ngIf="authService.isSuperAdmin()"
+    [isOpen]="userDrawerOpen"
+    eyebrow="Access Governance"
+    title="Create Platform User"
+    subtitle="Provision a new account with an assigned security role."
+    (closed)="userDrawerOpen = false"
+  >
+    <form id="userDrawerForm" #userCreateForm="ngForm" (ngSubmit)="createUser()" class="drawer-form">
+      <app-form-field class="drawer-field">
+        <label for="dUserFullName">Full Name</label>
+        <input id="dUserFullName" name="fullName" [(ngModel)]="newUserModel.fullName" required maxlength="100" />
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dUserEmail">Email</label>
+        <input id="dUserEmail" name="email" type="email" [(ngModel)]="newUserModel.email" required email pattern="^[^@\s]+@[^@\s]+\.[^@\s]{2,}$" />
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dUserPass">Temporary Password</label>
+        <div class="drawer-password-input">
+          <input id="dUserPass" name="password" [type]="showTemporaryPassword ? 'text' : 'password'" [(ngModel)]="newUserModel.password" required [pattern]="passwordPattern" placeholder="8+ chars, upper, number & special" />
+          <button
+            type="button"
+            class="drawer-password-toggle"
+            (click)="showTemporaryPassword = !showTemporaryPassword"
+            [attr.aria-label]="showTemporaryPassword ? 'Hide temporary password' : 'Show temporary password'"
+            [attr.aria-pressed]="showTemporaryPassword"
+          >
+            <ng-icon [name]="showTemporaryPassword ? 'lucideEyeOff' : 'lucideEye'" size="18px" aria-hidden="true"></ng-icon>
+          </button>
+        </div>
+      </app-form-field>
+      <app-form-field class="drawer-field">
+        <label for="dUserRole">Access Role</label>
+        <select id="dUserRole" name="role" [(ngModel)]="newUserModel.role" required>
+          <option value="Viewer">Viewer — No Portal Access</option>
+          <option value="Admin">Admin — Student &amp; Course CRUD</option>
+          <option value="SuperAdmin">SuperAdmin — Full Governance</option>
+        </select>
+      </app-form-field>
+    </form>
+
+    <ng-container drawer-footer>
+      <app-button type="button" variant="secondary" (click)="userDrawerOpen = false">Cancel</app-button>
+      <app-button type="submit" form="userDrawerForm" variant="primary" [disabled]="userCreateForm.invalid || isCreatingUser">
+        {{ isCreatingUser ? 'Creating...' : 'Create User' }}
+      </app-button>
+    </ng-container>
+  </app-slide-over>
+
+  <!-- ======================================================================
+       CONFIRMATION MODAL & TOAST STACK
+       ====================================================================== -->
+  <app-confirm-modal
+    [isOpen]="pendingConfirm !== null"
+    [title]="pendingConfirm?.title || 'Confirm Delete'"
+    [message]="pendingConfirm?.message || ''"
+    [confirmLabel]="pendingConfirm?.confirmLabel || 'Delete'"
+    (confirmed)="onConfirmAccepted()"
+    (cancelled)="onConfirmCancelled()"
+  />
+
+</div>

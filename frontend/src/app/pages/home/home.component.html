@@ -1,0 +1,79 @@
+<main class="home-page">
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <span>EduCore</span>
+        <span aria-hidden="true">/</span>
+        <span class="crumb-current">Home</span>
+      </nav>
+      <span class="hero-badge">Academic Administration Platform</span>
+      <h1 id="home-title">Student operations, brought into focus.</h1>
+      <p>Manage student records, course capacity, enrollments, and access from one secure workspace.</p>
+
+      <div class="hero-actions">
+        <a routerLink="/portal" class="btn-hero-primary">
+          Open workspace
+          <ng-icon name="lucideArrowRight" size="17px" aria-hidden="true"></ng-icon>
+        </a>
+        <a routerLink="/about" class="btn-hero-secondary">Explore EduCore</a>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-orbit orbit-one"></div>
+      <div class="art-orbit orbit-two"></div>
+      <div class="workspace-preview">
+        <div class="preview-top">
+          <span class="preview-mark">E</span>
+          <span class="preview-dots"><i></i><i></i><i></i></span>
+        </div>
+        <div class="preview-content">
+          <div class="preview-sidebar">
+            <i class="preview-line active"></i>
+            <i class="preview-line"></i>
+            <i class="preview-line short"></i>
+          </div>
+          <div class="preview-main">
+            <i class="preview-heading"></i>
+            <div class="preview-metrics"><i></i><i></i><i></i></div>
+            <i class="preview-chart"></i>
+          </div>
+        </div>
+      </div>
+      <span class="floating-orb orb-one"></span>
+      <span class="floating-orb orb-two"></span>
+    </div>
+  </section>
+
+  <section class="features-section" aria-label="Workspace capabilities">
+    <div class="section-heading">
+      <span class="eyebrow">One connected workspace</span>
+      <h2>Built around the work that matters.</h2>
+    </div>
+    <div class="features-grid">
+      <app-card class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <ng-icon name="lucideUsers" size="22px"></ng-icon>
+        </div>
+        <h3>Student records</h3>
+        <p>Register, search, update, and maintain student information in one organized directory.</p>
+      </app-card>
+
+      <app-card class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <ng-icon name="lucideBookOpen" size="22px"></ng-icon>
+        </div>
+        <h3>Course capacity</h3>
+        <p>Keep course details, instructor assignments, and enrollment availability in view.</p>
+      </app-card>
+
+      <app-card class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <ng-icon name="lucideShieldCheck" size="22px"></ng-icon>
+        </div>
+        <h3>Protected access</h3>
+        <p>Role-based permissions and clear audit history help keep administrative actions accountable.</p>
+      </app-card>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,54 @@
+<nav class="navbar" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a routerLink="/home" class="brand" aria-label="EduCore home">
+      <span class="brand-icon" aria-hidden="true">E</span>
+      <span class="brand-text">EduCore<span>Workspace</span></span>
+    </a>
+
+    <div class="nav-links">
+      <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Home</a>
+      <a routerLink="/about" routerLinkActive="active" class="nav-item">About</a>
+      <a routerLink="/portal" routerLinkActive="active" class="nav-item">Workspace</a>
+    </div>
+
+    <div class="nav-actions">
+      <details class="mobile-menu">
+        <summary aria-label="Open navigation menu">
+          <ng-icon name="lucideMenu" size="18px" aria-hidden="true"></ng-icon>
+        </summary>
+        <div class="mobile-menu-panel">
+          <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">Home</a>
+          <a routerLink="/about" routerLinkActive="active" class="nav-item">About</a>
+          <a routerLink="/portal" routerLinkActive="active" class="nav-item">Workspace</a>
+          <a *ngIf="authService.isLoggedIn()" routerLink="/change-password" routerLinkActive="active" class="nav-item">Change Password</a>
+        </div>
+      </details>
+
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="themeService.cycleTheme()"
+        [attr.aria-label]="'Theme mode: ' + themeService.preference() + '. Activate to change.'"
+        [title]="'Theme: ' + themeService.preference() + ' (click to switch)'"
+      >
+        <ng-icon *ngIf="themeService.preference() === 'light'" name="lucideSun" size="18px" aria-hidden="true"></ng-icon>
+        <ng-icon *ngIf="themeService.preference() === 'dark'" name="lucideMoon" size="18px" aria-hidden="true"></ng-icon>
+        <ng-icon *ngIf="themeService.preference() === 'system'" name="lucideMonitor" size="18px" aria-hidden="true"></ng-icon>
+        <span>{{ themeService.preference() | titlecase }}</span>
+      </button>
+
+      <ng-container *ngIf="authService.currentUser() as user; else guestActions">
+        <a routerLink="/change-password" class="password-link">Security</a>
+        <span class="user-chip">
+          <span class="user-avatar" aria-hidden="true">{{ user.fullName.charAt(0).toUpperCase() }}</span>
+          <span class="user-name">{{ user.fullName }}</span>
+          <span class="role-pill" [ngClass]="'role-' + user.role.toLowerCase()">{{ user.role }}</span>
+        </span>
+        <button type="button" (click)="authService.logout()" class="btn-logout">Sign out</button>
+      </ng-container>
+      <ng-template #guestActions>
+        <a routerLink="/login" class="btn-signin">Sign in</a>
+      </ng-template>
+    </div>
+  </div>
+</nav>

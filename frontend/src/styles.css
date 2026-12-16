@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Modern SaaS Workspace — Design Tokens (Light & Dark)
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  --bg-canvas: #F6F7FB;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #F1F3F9;
+  --surface-hover: #F8F9FC;
+  --border-subtle: #E8EAF2;
+  --border-strong: #D5D9E6;
+
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6B7280;
+
+  --primary-start: #6366F1;
+  --primary-end: #8B5CF6;
+  --primary-solid: #6366F1;
+  --primary-gradient: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  --primary-contrast: #FFFFFF;
+  --primary-contrast-overlay: rgba(255, 255, 255, 0.22);
+  --primary-tint: rgba(99, 102, 241, 0.10);
+  --primary-tint-strong: rgba(99, 102, 241, 0.16);
+  --primary-border: rgba(99, 102, 241, 0.28);
+
+  --success: #10B981;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(16, 185, 129, 0.28);
+
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.13);
+  --warning-border: rgba(245, 158, 11, 0.30);
+
+  --danger: #EF4444;
+  --danger-bg: rgba(239, 68, 68, 0.11);
+  --danger-border: rgba(239, 68, 68, 0.28);
+
+  --info: #3B82F6;
+  --info-bg: rgba(59, 130, 246, 0.11);
+  --info-border: rgba(59, 130, 246, 0.28);
+
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.04);
+  --shadow-floating: 0 10px 30px rgba(17, 24, 39, 0.10), 0 1px 3px rgba(17, 24, 39, 0.05);
+  --overlay-scrim: rgba(9, 11, 20, 0.56);
+  --brand-glass: rgba(255, 255, 255, 0.72);
+  --brand-glass-border: rgba(255, 255, 255, 0.5);
+  --header-glow: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(99, 102, 241, 0.13), transparent 70%);
+  --skeleton-base: #ECEEF5;
+  --skeleton-shine: #F7F8FC;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #090B14;
+  --surface-card: #12162A;
+  --surface-elevated: #1A2038;
+  --surface-hover: #171D34;
+  --border-subtle: #262D47;
+  --border-strong: #353F63;
+
+  --text-primary: #EDEFF8;
+  --text-secondary: #C7CEE3;
+  --text-muted: #9AA3BD;
+
+  --primary-start: #6366F1;
+  --primary-end: #8B5CF6;
+  --primary-solid: #818CF8;
+  --primary-gradient: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  --primary-contrast: #FFFFFF;
+  --primary-contrast-overlay: rgba(255, 255, 255, 0.22);
+  --primary-tint: rgba(99, 102, 241, 0.18);
+  --primary-tint-strong: rgba(99, 102, 241, 0.26);
+  --primary-border: rgba(129, 140, 248, 0.35);
+
+  --success: #10B981;
+  --success-bg: rgba(16, 185, 129, 0.16);
+  --success-border: rgba(16, 185, 129, 0.34);
+
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.34);
+
+  --danger: #EF4444;
+  --danger-bg: rgba(239, 68, 68, 0.16);
+  --danger-border: rgba(239, 68, 68, 0.34);
+
+  --info: #3B82F6;
+  --info-bg: rgba(59, 130, 246, 0.16);
+  --info-border: rgba(59, 130, 246, 0.34);
+
+  --shadow-card: 0 0 0 1px rgba(129, 140, 248, 0.06), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-floating: 0 16px 40px rgba(0, 0, 0, 0.60), 0 0 0 1px rgba(129, 140, 248, 0.12);
+  --overlay-scrim: rgba(0, 0, 0, 0.68);
+  --brand-glass: rgba(9, 11, 20, 0.56);
+  --brand-glass-border: rgba(255, 255, 255, 0.2);
+  --header-glow: radial-gradient(ellipse 70% 50% at 50% -10%, rgba(99, 102, 241, 0.22), transparent 70%);
+  --skeleton-base: #1A2038;
+  --skeleton-shine: #242C4B;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+body {
+  min-width: 320px;
+}
+
+ng-icon {
+  display: inline-flex;
+  line-height: 0;
+}
+
+ng-icon svg {
+  display: block;
+}
+
+/* Theme-Aware Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Global Accessible Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--primary-solid);
+  outline-offset: 2px;
+}
